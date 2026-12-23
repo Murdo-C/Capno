@@ -1,0 +1,14 @@
+{
+  "fill" : { "solid" : "extended-srgb:0.067,0.075,0.090,1.0" },
+  "groups" : [
+    {
+      "layers" : [
+        { "glass" : false, "image-name" : "Mark.svg", "name" : "Capnogram" }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : "shared" }
+}

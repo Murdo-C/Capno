@@ -1,0 +1,90 @@
+name: Hygiene & Config Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate plist, entitlements, xcconfig, and hygiene rules
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys, xml.etree.ElementTree as ET
+
+          root = pathlib.Path(".")
+          errors = []
+
+          # 1. Forbidden files that must never exist in the public repo
+          forbidden_globs = [
+              "Config/Local.xcconfig",
+              "private/**",
+              "publish/**",
+              "design/**",
+              "*.p12",
+              "*.mobileprovision",
+              "*.cer",
+              ".env",
+              ".env.*",
+          ]
+          for pattern in forbidden_globs:
+              for match in root.glob(pattern):
+                  if match.exists():
+                      errors.append(f"Forbidden public file present: {match}")
+
+          # 2. Verify Base.xcconfig keeps safe placeholders
+          base_cfg = (root / "Config/Base.xcconfig").read_text(encoding="utf-8")
+          if not re.search(r"^DEVELOPMENT_TEAM\s*=\s*$", base_cfg, re.M):
+              errors.append("Config/Base.xcconfig must leave DEVELOPMENT_TEAM empty")
+          if "CAPNO_BUNDLE_ID = com.example.capno" not in base_cfg:
+              errors.append("Config/Base.xcconfig must keep CAPNO_BUNDLE_ID = com.example.capno")
+
+          # 3. Validate all XML plists, entitlements, and schemes
+          for ext in ("*.plist", "*.entitlements", "*.xcscheme"):
+              for f in root.rglob(ext):
+                  try:
+                      ET.parse(f)
+                  except ET.ParseError as e:
+                      errors.append(f"Invalid XML in {f}: {e}")
+
+          # 4. File size cap (5 MB) and secret pattern scan
+          secret_patterns = [
+              re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+              re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+              re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{36,}\b"),
+              re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"),
+          ]
+          for f in root.rglob("*"):
+              if not f.is_file() or ".git" in f.parts:
+                  continue
+              size = f.stat().st_size
+              if size > 5 * 1024 * 1024:
+                  errors.append(f"File exceeds 5 MB limit ({size} bytes): {f}")
+              if f.suffix.lower() in {".png", ".jpg", ".jpeg", ".pdf", ".icns", ".svg"}:
+                  continue
+              try:
+                  text = f.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for pat in secret_patterns:
+                  if pat.search(text):
+                      errors.append(f"Potential secret matched in {f}")
+
+          if errors:
+              for e in errors:
+                  print("ERROR:", e)
+              sys.exit(1)
+          print("All public hygiene, XML, config, and secret checks passed.")
+          PY

@@ -1,0 +1,13 @@
+// Public base configuration for Capno.
+// Do not put personal signing teams or production bundle identifiers here.
+// Copy Config/Local.xcconfig.example to Config/Local.xcconfig (gitignored) to override locally.
+
+DEVELOPMENT_TEAM =
+CAPNO_BUNDLE_ID = com.example.capno
+CAPNO_WIDGETS_BUNDLE_ID = com.example.capno.widgets
+CAPNO_TESTS_BUNDLE_ID = com.example.capnoTests
+CAPNO_UITESTS_BUNDLE_ID = com.example.capnoUITests
+CAPNO_APP_GROUP_ID = group.com.example.capno
+CAPNO_ICLOUD_CONTAINER_ID = iCloud.com.example.capno
+
+#include? "Local.xcconfig"

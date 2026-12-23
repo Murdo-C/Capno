@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Capno Icon 1: Bold capnogram rise + ascending alveolar plateau + emerald EtCO2 peak dot -->
+  <!-- Subtle volumetric baseline bar -->
+  <rect x="196" y="728" width="632" height="24" rx="12" fill="#3A3F4B" />
+  <!-- Bold capnogram trace: baseline -> Phase II upstroke -> ascending Phase III plateau -->
+  <path d="M 208 660 L 308 660 C 344 660 364 636 378 594 L 418 456 C 430 416 456 396 496 388 L 728 342"
+        fill="none" stroke="#F5F5F7" stroke-width="68" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- End-tidal peak (EtCO2) dot — optically balanced on right -->
+  <circle cx="776" cy="332" r="64" fill="#30D158" />
+</svg>

@@ -1,0 +1,10 @@
+// Copy this file to Config/Local.xcconfig (which is gitignored)
+// and fill in your Apple Developer Team ID and unique reverse-DNS prefix.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+CAPNO_BUNDLE_ID = com.yourname.capno
+CAPNO_WIDGETS_BUNDLE_ID = com.yourname.capno.widgets
+CAPNO_TESTS_BUNDLE_ID = com.yourname.capnoTests
+CAPNO_UITESTS_BUNDLE_ID = com.yourname.capnoUITests
+CAPNO_APP_GROUP_ID = group.com.yourname.capno
+CAPNO_ICLOUD_CONTAINER_ID = iCloud.com.yourname.capno
