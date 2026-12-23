@@ -173,7 +173,7 @@ final class ReminderManager {
         let delay = max(2, fireDate.timeIntervalSinceNow)
         let content = UNMutableNotificationContent()
         content.title = "Morning breath"
-        content.body = "Seated & settled — tap for 2 quick morning breaths (2 min apart)."
+        content.body = "Sit quietly and tap for 2 morning breaths, 2 min apart."
         content.sound = .default
         content.userInfo = ["action": "breathe"]
 
@@ -232,7 +232,7 @@ final class ReminderManager {
         let hm = cal.dateComponents([.hour, .minute], from: morningFallbackTime)
         let content = UNMutableNotificationContent()
         content.title = "Morning breath"
-        content.body = "Before food or coffee — tap for your 2 seated morning breaths."
+        content.body = "Before food or coffee. Tap for 2 seated morning breaths."
         content.sound = .default
         content.userInfo = ["action": "breathe"]
 
@@ -281,7 +281,7 @@ final class ReminderManager {
             let delay = max(2, endDate.timeIntervalSinceNow)
             let content = UNMutableNotificationContent()
             content.title = "Breath 2 ready"
-            content.body = "2 minutes elapsed — tap to finish your morning repeat."
+            content.body = "2 minutes up. Tap to record Breath 2."
             content.sound = .default
             content.userInfo = ["action": "breathe"]
 

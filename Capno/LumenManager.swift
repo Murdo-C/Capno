@@ -23,7 +23,7 @@ enum WandConnectionState: Equatable {
         case .scanning: return "Scanning for Lumen…"
         case .connecting: return "Connecting to Lumen…"
         case .connected: return "Wand ready"
-        case .streaming: return "Streaming 10 Hz"
+        case .streaming: return "Connected"
         case .bluetoothOff: return "Bluetooth is off"
         case .unauthorized: return "Bluetooth permission needed"
         case .failed(let msg): return msg
@@ -191,7 +191,7 @@ final class LumenManager: NSObject {
                 try? await Task.sleep(for: .seconds(12))
                 guard !Task.isCancelled, let self, self.state == .scanning else { return }
                 self.central?.stopScan()
-                self.state = .failed("Wand not found · Hold button 2 s")
+                self.state = .failed("Wand not found. Hold button 2 s.")
             })
         }
     }
@@ -256,9 +256,10 @@ extension LumenManager: CBCentralManagerDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        let msg = error?.localizedDescription ?? "Connection failed"
+        let rawErr = error?.localizedDescription ?? "unknown"
         MainActor.assumeIsolated {
-            self.state = .failed(msg)
+            self.logger.error("BLE connect failed: \(rawErr)")
+            self.state = .failed("Couldn't connect to wand. Hold button 2 s and try again.")
         }
     }
 
@@ -280,7 +281,11 @@ extension LumenManager: CBPeripheralDelegate {
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         let errMsg = error?.localizedDescription
         MainActor.assumeIsolated {
-            if let errMsg { self.state = .failed(errMsg); return }
+            if let errMsg {
+                self.logger.error("BLE service discovery failed: \(errMsg)")
+                self.state = .failed("Wand connection interrupted. Try again.")
+                return
+            }
             for svc in self.peripheral?.services ?? [] where svc.uuid == LumenProtocol.serviceUUID {
                 self.peripheral?.discoverCharacteristics([LumenProtocol.rxWriteUUID, LumenProtocol.txNotifyUUID], for: svc)
             }
@@ -291,7 +296,11 @@ extension LumenManager: CBPeripheralDelegate {
         let errMsg = error?.localizedDescription
         nonisolated(unsafe) let svc = service
         MainActor.assumeIsolated {
-            if let errMsg { self.state = .failed(errMsg); return }
+            if let errMsg {
+                self.logger.error("BLE characteristic discovery failed: \(errMsg)")
+                self.state = .failed("Wand connection interrupted. Try again.")
+                return
+            }
             for char in svc.characteristics ?? [] {
                 if char.uuid == LumenProtocol.rxWriteUUID {
                     self.rxWriteChar = char

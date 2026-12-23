@@ -119,7 +119,12 @@ struct ReadingDetailView: View {
                                 .frame(minHeight: Style.touchMin)
                                 Divider().background(Style.line)
                             }
-                            TrayKVRow(key: "Algorithm", value: reading.algorithmVersion ?? "legacy-rel-70-90")
+                            TrayKVRow(
+                                key: "Slice method",
+                                value: reading.algorithmVersion == BreathReading.currentAlgorithmVersion
+                                    ? "Fixed 45k–65k (v1)"
+                                    : (reading.algorithmVersion ?? "Legacy 70–90%")
+                            )
                             if reading.isSimulated == true {
                                 Divider().background(Style.line)
                                 TrayKVRow(key: "Source", value: "Simulated wand")

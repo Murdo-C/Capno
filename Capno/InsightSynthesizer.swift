@@ -37,7 +37,7 @@ enum InsightSynthesizer {
 
     static func deterministicFallback(for facts: SummaryFacts) -> String {
         if !facts.rested {
-            return "Elevated heart rate or recent movement — tagged outside resting baseline."
+            return "Elevated heart rate or movement. Excluded from resting baseline."
         }
         if let rep = facts.repeatMedianAbsDiffPP, facts.repeatMorningCount > 0 {
             let mWord = facts.repeatMorningCount == 1 ? "morning" : "mornings"
@@ -60,7 +60,7 @@ enum InsightSynthesizer {
             do {
                 let instructions = """
                 Write exactly one concise, neutral, plain-English factual sentence (at most 14 words) summarizing breath CO2 measurements.
-                Use ONLY the numbers provided. Never mention fat burn, carb burn, RER, or diet advice. No exclamation marks.
+                Use ONLY the numbers provided. Never mention fat burn, carb burn, RER, or diet advice. No exclamation marks or em-dashes.
                 """
                 let session = LanguageModelSession(instructions: instructions)
                 var parts: [String] = [

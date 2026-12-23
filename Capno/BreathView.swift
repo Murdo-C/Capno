@@ -281,7 +281,7 @@ struct BreathView: View {
     private var calmWarmupContent: some View {
         VStack(alignment: .leading, spacing: Style.s16) {
             HStack {
-                Text(engine.isColdStart ? "Cold wand · Heating optical chamber" : "Warming sensor · Calm nasal breath")
+                Text(engine.isColdStart ? "Cold start · Warming sensor" : "Warming sensor · Calm nasal breath")
                     .font(Style.metaSemibold)
                     .foregroundStyle(Style.ink2)
                 Spacer()
@@ -321,7 +321,7 @@ struct BreathView: View {
                     valueColor: !health.context.isRested ? Style.warn : (health.context.isRestVerified ? Style.ok : Style.ink2)
                 )
                 Divider().background(Style.line)
-                TrayKVRow(key: "Inhale envelope", value: store.learnedBreathCount >= 3 ? "Auto (\(store.learnedBreathCount) breaths)" : "Default envelope")
+                TrayKVRow(key: "Inhale target", value: store.learnedBreathCount >= 3 ? "Auto (\(store.learnedBreathCount) breaths)" : "Default")
                 Divider().background(Style.line)
                 TrayKVRow(key: "Room baseline", value: engine.latestCO2 > 0 ? String(format: "%.2f%% CO₂", engine.latestCO2) : "Zeroing…")
             }
@@ -339,9 +339,6 @@ struct BreathView: View {
                     .font(Style.metaSemibold)
                     .foregroundStyle(gettingReady ? Style.warn : Style.ink2)
                 Spacer()
-                Text("No flow gauge")
-                    .font(Style.meta)
-                    .foregroundStyle(Style.ink3)
             }
 
             Text(String(format: "%.1f s", remaining))
@@ -398,9 +395,6 @@ struct BreathView: View {
                     .font(Style.metaSemibold)
                     .foregroundStyle(Style.ink2)
                 Spacer()
-                Text("2m Protocol")
-                    .font(Style.metaSemibold)
-                    .foregroundStyle(Style.ok)
             }
 
             Text(String(format: "%d:%02d", mins, secs))
@@ -416,7 +410,7 @@ struct BreathView: View {
                         .fill(Style.line)
                         .frame(width: geo.size.width * progress)
                         .animation(reduceMotion ? nil : .linear(duration: 0.25), value: progress)
-                    Text("Safe to switch apps · Ticks on Lock Screen")
+                    Text("Safe to switch apps")
                         .font(Style.bodySemibold)
                         .foregroundStyle(Style.ink)
                         .padding(.horizontal, Style.s16)
@@ -430,9 +424,7 @@ struct BreathView: View {
                     TrayKVRow(key: "Breath 1 saved", value: b1)
                     Divider().background(Style.line)
                 }
-                TrayKVRow(key: "Protocol", value: "2 seated breaths, ~2 min apart")
-                Divider().background(Style.line)
-                TrayKVRow(key: "Wand", value: "Standby until countdown finishes")
+                TrayKVRow(key: "Wand", value: "Standby")
             }
         }
     }
@@ -578,7 +570,7 @@ struct BreathView: View {
                             CapnoUIHaptics.tapLight()
                             saveReading(reading, startRepeatWait: false)
                         } label: {
-                            Text("Save reading")
+                            Text("Save")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
@@ -587,12 +579,13 @@ struct BreathView: View {
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
                         .glassEffectID("breathLeft", in: dockNS)
+                        .accessibilityIdentifier("saveReadingButton")
 
                         Button {
                             CapnoUIHaptics.primaryCommand()
                             saveAttemptAndRetry(reading)
                         } label: {
-                            Text("Save & retry")
+                            Text("Save & Retry")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
@@ -606,7 +599,7 @@ struct BreathView: View {
                             CapnoUIHaptics.success()
                             saveReading(reading, startRepeatWait: false)
                         } label: {
-                            Text("Save reading")
+                            Text("Save")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
@@ -615,12 +608,13 @@ struct BreathView: View {
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
                         .glassEffectID("breathRight", in: dockNS)
+                        .accessibilityIdentifier("saveReadingButton")
                     } else {
                         Button {
                             CapnoUIHaptics.success()
                             saveReading(reading, startRepeatWait: false)
                         } label: {
-                            Text("Save reading")
+                            Text("Save")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
@@ -629,12 +623,13 @@ struct BreathView: View {
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
                         .glassEffectID("breathLeft", in: dockNS)
+                        .accessibilityIdentifier("saveReadingButton")
 
                         Button {
                             CapnoUIHaptics.primaryCommand()
                             saveReading(reading, startRepeatWait: true)
                         } label: {
-                            Text("Save + 2m repeat")
+                            Text("Save & Repeat")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
@@ -666,7 +661,7 @@ struct BreathView: View {
                             CapnoUIHaptics.primaryCommand()
                             lumen.ensureScanning(autoStartStream: true)
                         } label: {
-                            Text("Retry scan")
+                            Text("Scan Again")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)

@@ -45,6 +45,7 @@ struct ContentView: View {
     @State private var logFilter: LogFilter = .all
     @State private var exportFormat: ExportFormat = .csv
     @State private var exportCopied = false
+    @State private var copyResetTask: Task<Void, Never>?
     @State private var synthesisLine: String?
 
     @State private var showBreathLive = false
@@ -209,8 +210,8 @@ struct ContentView: View {
     }
 
     private var primaryCTALabel: String {
-        if PendingRepeatSession.loadValid() != nil { return "Resume 2m Repeat" }
-        if todayBreath1 != nil && todayBreath2 == nil { return "Start Breath 2" }
+        if PendingRepeatSession.loadValid() != nil { return "Resume Repeat" }
+        if todayBreath1 != nil && todayBreath2 == nil { return "Breath 2" }
         return "Breathe"
     }
 
@@ -581,7 +582,7 @@ struct ContentView: View {
                     .foregroundStyle(Style.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             } else if store.readings.isEmpty {
-                Text("Take two seated morning breaths (~2 minutes apart) to establish your baseline and personal repeatability.")
+                Text("Take 2 seated morning breaths, 2 min apart.")
                     .font(Style.meta)
                     .foregroundStyle(Style.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -824,15 +825,34 @@ struct ContentView: View {
         }
     }
 
+    private func triggerBriefCopyConfirmation() {
+        copyResetTask?.cancel()
+        exportCopied = true
+        copyResetTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1200))
+            if !Task.isCancelled { exportCopied = false }
+        }
+    }
+
     @ViewBuilder
     private func trayContent(for route: CapnoTrayRoute) -> some View {
         switch route {
         case .instrument:
-            let wandSub = lumen.wandName ?? store.document.lastWandName ?? lumen.state.label
-            let remSub = "Sleep +5m \(reminders.morningSleepReminderEnabled ? "On" : "Off") · Meal +60m \(reminders.postMealReminderEnabled ? "On" : "Off")"
+            let wandSub: String = {
+                if let name = lumen.wandName ?? store.document.lastWandName {
+                    return "\(name) · \(lumen.state.label)"
+                }
+                return lumen.state == .idle ? "Not paired" : lumen.state.label
+            }()
+            let activeReminders: [String] = [
+                reminders.morningSleepReminderEnabled ? "After sleep" : nil,
+                reminders.morningFallbackEnabled ? "Fallback" : nil,
+                reminders.postMealReminderEnabled ? "After meals" : nil
+            ].compactMap { $0 }
+            let remSub = activeReminders.isEmpty ? "Off" : activeReminders.joined(separator: ", ")
             VStack(spacing: Style.s12) {
                 TrayGroup {
-                    TrayNavRow(title: "Lumen Wand", subtitle: "\(wandSub) · \(lumen.state.label)", identifier: "trayRowWand") {
+                    TrayNavRow(title: "Lumen Wand", subtitle: wandSub, identifier: "trayRowWand") {
                         pushTray(.wand)
                     }
                     Divider().background(Style.line)
@@ -848,7 +868,7 @@ struct ContentView: View {
                         pushTray(.icloudExport)
                     }
                     Divider().background(Style.line)
-                    TrayNavRow(title: "Measurement & Guide", subtitle: BreathReading.currentAlgorithmVersion, identifier: "trayRowMeasurement") {
+                    TrayNavRow(title: "Measurement & Guide", subtitle: "45k–65k flow slice", identifier: "trayRowMeasurement") {
                         pushTray(.measurement)
                     }
                 }
@@ -886,7 +906,7 @@ struct ContentView: View {
                             trayStack.removeAll()
                             showBreathSimulated = true
                         } label: {
-                            Text("Test replay")
+                            Text("Test Replay")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
@@ -901,7 +921,7 @@ struct ContentView: View {
                             if lumen.state.isReady { lumen.disconnect() }
                             else { lumen.ensureScanning(autoStartStream: false) }
                         } label: {
-                            Text(lumen.state.isReady ? "Disconnect" : "Connect wand")
+                            Text(lumen.state.isReady ? "Disconnect" : "Connect")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
@@ -946,7 +966,7 @@ struct ContentView: View {
                             await refreshSynthesisAndWidgets()
                         }
                     } label: {
-                        Text(health.hasRequestedMealAccess ? "Refresh Apple Health" : "Connect Apple Health")
+                        Text(health.hasRequestedMealAccess ? "Refresh" : "Connect Health")
                             .font(Style.bodySemibold)
                             .foregroundStyle(Style.ink)
                             .frame(maxWidth: .infinity)
@@ -960,7 +980,7 @@ struct ContentView: View {
         case .reminders:
             VStack(alignment: .leading, spacing: Style.s12) {
                 TrayGroup {
-                    Toggle("Morning (sleep +5m)", isOn: Binding(
+                    Toggle("After sleep (+5m)", isOn: Binding(
                         get: { reminders.morningSleepReminderEnabled },
                         set: { enabled in
                             reminders.morningSleepReminderEnabled = enabled
@@ -984,7 +1004,7 @@ struct ContentView: View {
 
                     Divider().background(Style.line)
 
-                    Toggle("Morning fallback time", isOn: Binding(
+                    Toggle("Morning fallback", isOn: Binding(
                         get: { reminders.morningFallbackEnabled },
                         set: { enabled in
                             reminders.morningFallbackEnabled = enabled
@@ -1019,7 +1039,7 @@ struct ContentView: View {
 
                     Divider().background(Style.line)
 
-                    Toggle("Post-meal (+60m Apple Health)", isOn: Binding(
+                    Toggle("After meals (+60m)", isOn: Binding(
                         get: { reminders.postMealReminderEnabled },
                         set: { enabled in
                             reminders.postMealReminderEnabled = enabled
@@ -1042,7 +1062,7 @@ struct ContentView: View {
                     .frame(minHeight: Style.touchMin)
                 }
 
-                Text("Shortcuts: add Capno’s “Schedule Morning Breath” action to your Sleep → Waking Up automation for exact alarm timing.")
+                Text("For exact alarm timing, add “Schedule Morning Breath” in Shortcuts.")
                     .font(Style.meta)
                     .foregroundStyle(Style.ink3)
             }
@@ -1083,7 +1103,7 @@ struct ContentView: View {
                                 await refreshSynthesisAndWidgets()
                             }
                         } label: {
-                            Text("Sync now")
+                            Text("Sync")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
@@ -1096,38 +1116,48 @@ struct ContentView: View {
                             Button {
                                 CapnoUIHaptics.success()
                                 UIPasteboard.general.string = exportPayloadText
-                                exportCopied = true
+                                triggerBriefCopyConfirmation()
                             } label: {
-                                Text(exportCopied ? "Copied ✓" : (exportFormat == .csv ? "Copy CSV" : "Copy JSON"))
+                                Group {
+                                    if exportCopied {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(Style.ok)
+                                    } else {
+                                        Text("Copy")
+                                            .font(Style.bodySemibold)
+                                            .foregroundStyle(Style.ink)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: Style.ctaHeight)
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .accessibilityLabel("Copy export")
+
+                            ShareLink(item: exportPayloadText) {
+                                Text("Share")
                                     .font(Style.bodySemibold)
-                                    .foregroundStyle(Style.ink)
+                                    .foregroundStyle(Style.tintInk)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: Style.ctaHeight)
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .capsule)
-
-                            ShareLink(item: exportPayloadText) {
-                                Image(systemName: "square.and.arrow.up")
-                                    .font(.system(size: 16, weight: .semibold))
-                                    .foregroundStyle(Style.tintInk)
-                                    .frame(width: Style.ctaHeight, height: Style.ctaHeight)
-                            }
-                            .buttonStyle(.plain)
-                            .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .circle)
-                            .accessibilityLabel("Share export")
+                            .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
                         }
                     }
                 }
             }
 
         case .measurement:
+            let defaultK = Int((BreathSessionEngine.defaultInhaleVolume / 1000.0).rounded())
             let volLabel = store.learnedBreathCount >= 3
                 ? String(format: "Auto · %.1fk (%d breaths)", store.targetInhaleVolume / 1000.0, store.learnedBreathCount)
-                : "Default · 74k (\(store.learnedBreathCount)/3)"
+                : "Default · \(defaultK)k (\(store.learnedBreathCount)/3)"
             VStack(alignment: .leading, spacing: Style.s12) {
                 TrayGroup {
-                    TrayKVRow(key: "Algorithm", value: BreathReading.currentAlgorithmVersion)
+                    TrayKVRow(key: "Slice method", value: "Fixed 45k–65k (v1)")
                     Divider().background(Style.line)
                     TrayKVRow(key: "Exhale window", value: "45k–65k flow counts")
                     Divider().background(Style.line)
@@ -1151,7 +1181,7 @@ struct ContentView: View {
                     .frame(minHeight: Style.touchMin)
                 }
 
-                Text("Measuring CO₂ across a provisional 45k–65k cumulative flow-count slice prevents stopping 1 second early from shifting your reading. Incomplete (<65k) and legacy readings stay out of fixed-window trends.")
+                Text("Measures a fixed 45k–65k flow slice so stopping early won't shift CO₂.")
                     .font(Style.meta)
                     .foregroundStyle(Style.ink3)
             }
@@ -1192,7 +1222,7 @@ struct ContentView: View {
                         }
                     }
                 } else {
-                    Text("Requires an explicit “Save + 2m repeat” session with two complete (≥65k), rested, fasted, real breaths on the same algorithm version (1 pair counted per morning).")
+                    Text("Use Save & Repeat after a rested, fasted morning breath to track 2-minute repeatability (1 pair per morning).")
                         .font(Style.body)
                         .foregroundStyle(Style.ink2)
                 }
@@ -1201,7 +1231,7 @@ struct ContentView: View {
                     TrayGroup {
                         TrayNavRow(
                             title: "Excluded attempts (\(summary.excludedAttempts.count))",
-                            subtitle: "Preserved with raw 10 Hz telemetry"
+                            subtitle: "Saved in log, excluded from stats"
                         ) { pushTray(.excludedAttempts) }
                     }
                 }
@@ -1231,7 +1261,7 @@ struct ContentView: View {
                         .padding(.vertical, 10)
                     }
                 }
-                Text("All attempts remain saved and exported to iCloud Drive; only complete, rested, fasted, real morning pairs count toward repeatability.")
+                Text("Saved in your log and exports, excluded from repeatability.")
                     .font(Style.meta)
                     .foregroundStyle(Style.ink3)
             }
@@ -1240,10 +1270,8 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: Style.s12) {
                 TrayGroup {
                     TrayKVRow(key: "Rest gate", value: health.context.restReason, valueColor: Style.warn)
-                    Divider().background(Style.line)
-                    TrayKVRow(key: "Effect on stats", value: "Excluded from morning pair")
                 }
-                Text("Sit quietly for 3–5 minutes until heart rate settles for an eligible baseline, or record anyway tagged as non-rested.")
+                Text("Rest 3–5 min to count toward your morning pair.")
                     .font(Style.meta)
                     .foregroundStyle(Style.ink2)
                 GlassEffectContainer(spacing: 8) {
@@ -1251,8 +1279,12 @@ struct ContentView: View {
                         Button {
                             CapnoUIHaptics.trayClose()
                             trayStack.removeAll()
+                            Task {
+                                await health.refreshIfAuthorized()
+                                await refreshSynthesisAndWidgets()
+                            }
                         } label: {
-                            Text("Wait & re-check")
+                            Text("Wait")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
@@ -1266,7 +1298,7 @@ struct ContentView: View {
                             trayStack.removeAll()
                             showBreathLive = true
                         } label: {
-                            Text("Record anyway")
+                            Text("Record Anyway")
                                 .font(Style.bodySemibold)
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
@@ -1328,6 +1360,8 @@ struct ExportSheet: View {
 
     @State private var format: ExportFormat = .csv
     @State private var copied = false
+    @State private var copyResetTask: Task<Void, Never>?
+    @State private var sheetHeight: CGFloat = 390
 
     private var payloadText: String {
         switch format {
@@ -1341,14 +1375,17 @@ struct ExportSheet: View {
             ZStack {
                 CapnoCanvasBackground()
 
-                VStack(alignment: .leading, spacing: Style.s16) {
+                VStack(alignment: .leading, spacing: Style.s12) {
                     Picker("Export format", selection: $format) {
                         ForEach(ExportFormat.allCases) { f in
                             Text(f.rawValue).tag(f)
                         }
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: format) { _, _ in copied = false }
+                    .onChange(of: format) { _, _ in
+                        copyResetTask?.cancel()
+                        copied = false
+                    }
 
                     ScrollView([.horizontal, .vertical]) {
                         Text(payloadText)
@@ -1356,7 +1393,7 @@ struct ExportSheet: View {
                             .foregroundStyle(Style.ink)
                             .padding(Style.s12)
                     }
-                    .frame(maxHeight: 240)
+                    .frame(height: 190)
                     .background(Style.cardBackdrop, in: RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous))
                     .clipShape(RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous))
                     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous))
@@ -1366,16 +1403,30 @@ struct ExportSheet: View {
                             Button {
                                 CapnoUIHaptics.success()
                                 UIPasteboard.general.string = payloadText
+                                copyResetTask?.cancel()
                                 copied = true
+                                copyResetTask = Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(1200))
+                                    if !Task.isCancelled { copied = false }
+                                }
                             } label: {
-                                Text(copied ? "Copied ✓" : (format == .csv ? "Copy CSV" : "Copy 10 Hz JSON"))
-                                    .font(Style.bodySemibold)
-                                    .foregroundStyle(Style.tintInk)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: Style.ctaHeight)
+                                Group {
+                                    if copied {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(Style.tintInk)
+                                    } else {
+                                        Text("Copy")
+                                            .font(Style.bodySemibold)
+                                            .foregroundStyle(Style.tintInk)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: Style.ctaHeight)
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
+                            .accessibilityLabel("Copy export")
 
                             ShareLink(item: payloadText) {
                                 Text("Share")
@@ -1388,9 +1439,15 @@ struct ExportSheet: View {
                             .glassEffect(.regular.interactive(), in: .capsule)
                         }
                     }
-                    Spacer()
                 }
-                .padding(Style.gutter)
+                .padding(.horizontal, Style.gutter)
+                .padding(.top, Style.s8)
+                .padding(.bottom, Style.s16)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { h in
+                    sheetHeight = max(320, h + 64)
+                }
             }
             .navigationTitle("Export")
             .navigationBarTitleDisplayMode(.inline)
@@ -1400,6 +1457,7 @@ struct ExportSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.height(sheetHeight), .large])
+        .presentationDragIndicator(.visible)
     }
 }

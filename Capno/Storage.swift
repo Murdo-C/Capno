@@ -342,7 +342,7 @@ final class CapnoStore {
                         logger.error("Backup store also failed to decode: \(error.localizedDescription)")
                     }
                 }
-                lastLoadWarning = "Previous file could not be read and was set aside."
+                lastLoadWarning = "Couldn't read saved log. Started fresh and kept the old file."
                 document = CapnoStoreDocument()
             }
         }
@@ -686,7 +686,7 @@ final class CapnoStore {
         calendar: Calendar
     ) -> String? {
         guard let s1 = first.repeatSessionID, let s2 = second.repeatSessionID, s1 == s2 else {
-            return "Not an explicit repeat session"
+            return "Not a repeat session"
         }
         guard first.isRealBreath && second.isRealBreath else {
             return "Simulated breath"
@@ -699,7 +699,7 @@ final class CapnoStore {
         guard let a1 = first.algorithmVersion, let a2 = second.algorithmVersion,
               !a1.isEmpty, a1 == a2
         else {
-            return "Algorithm version mismatch"
+            return "Different slice method"
         }
         guard first.tag == .fasted && second.tag == .fasted else {
             return "Not fasted"

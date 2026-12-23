@@ -16,7 +16,7 @@ struct ScheduleMorningBreathIntent: AppIntent {
         try await ReminderManager.scheduleShortcutReminder(
             id: ReminderManager.shortcutMorningNotificationID,
             title: "Morning breath",
-            body: "Seated & settled — tap for 2 quick morning breaths (2 min apart).",
+            body: "Sit quietly and tap for 2 morning breaths, 2 min apart.",
             delayMinutes: clamped
         )
         let msg = clamped == 0

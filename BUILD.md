@@ -85,8 +85,8 @@ Then install and launch from Xcode (`Cmd + R`).
 ### 6. End-to-end verification (prove it works for real)
 
 1. Launch Capno on the Simulator or your iPhone.
-2. Tap `...` in the bottom-right dock, open **Lumen Wand**, and tap **Test replay**.
-3. Step through Warmup, Inhale, Hold, and Exhale, then tap **Save reading**.
+2. Tap `...` in the bottom-right dock, open **Lumen Wand**, and tap **Test Replay**.
+3. Step through Warmup, Inhale, Hold, and Exhale, then tap **Save**.
 4. Tap **Log** in the bottom-left dock and confirm the new simulated reading (`Sim`) appears with a CO2 percentage and sparkline.
 5. Open the reading, tap **Export**, and verify both **Summary CSV** and **Raw 10 Hz JSON** populate with `fixed-flow-45k-65k-v1` columns and zero `est_carb_pct` / `est_rer` columns.
 

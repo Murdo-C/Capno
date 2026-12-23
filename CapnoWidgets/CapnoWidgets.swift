@@ -55,7 +55,7 @@ struct CapnoWidgetSnapshot: Codable, Sendable {
             isRested: true,
             isRestVerified: false,
             restSummary: "HR unverified",
-            synthesisLine: "Take two seated morning breaths (~2 min apart).",
+            synthesisLine: "2 seated breaths, 2 min apart.",
             sparklinePoints: [],
             todayBreath1CO2: nil,
             todayBreath2CO2: nil,
@@ -251,22 +251,17 @@ struct CapnoWidgetEntryView: View {
 
             Spacer(minLength: 0)
 
-            HStack {
-                Text(ctaText)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(isFullColor ? Color.white : .primary)
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(isFullColor ? Color.white.opacity(0.9) : .primary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(
-                Capsule()
-                    .fill(isFullColor ? WidgetPalette.ctaTint : Color.primary.opacity(0.14))
-            )
-            .widgetAccentable()
+            Text(ctaText)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(isFullColor ? Color.white : .primary)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(
+                    Capsule()
+                        .fill(isFullColor ? WidgetPalette.ctaTint : Color.primary.opacity(0.14))
+                )
+                .widgetAccentable()
         }
         .containerBackground(for: .widget) {
             widgetCanvasBackground
@@ -379,26 +374,22 @@ struct CapnoWidgetEntryView: View {
 
             // Bottom action strip
             HStack(spacing: 8) {
-                Text(snap.synthesisLine ?? "2 seated morning breaths (~2m apart).")
+                Text(snap.synthesisLine ?? "2 seated breaths, 2 min apart.")
                     .font(.caption2)
                     .foregroundStyle(isFullColor ? WidgetPalette.ink2 : .secondary)
                     .lineLimit(1)
 
                 Spacer(minLength: 4)
 
-                HStack(spacing: 4) {
-                    Text(ctaText)
-                    Image(systemName: "arrow.right")
-                        .font(.caption2.weight(.bold))
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(isFullColor ? Color.white : .primary)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule().fill(isFullColor ? WidgetPalette.ctaTint : Color.primary.opacity(0.14))
-                )
-                .widgetAccentable()
+                Text(ctaText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isFullColor ? Color.white : .primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(
+                        Capsule().fill(isFullColor ? WidgetPalette.ctaTint : Color.primary.opacity(0.14))
+                    )
+                    .widgetAccentable()
             }
         }
         .containerBackground(for: .widget) {

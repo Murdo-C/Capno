@@ -366,11 +366,15 @@ struct TrendChart: View {
 
                     // Honest calendar date axis
                     HStack {
-                        Text(eligible.first?.shortWeekday ?? rangeLabel)
-                        Spacer()
-                        Text(eligible.count > 1 ? "Real date axis" : rangeLabel)
-                        Spacer()
-                        Text(Calendar.current.isDateInToday(maxT) ? "Today" : (eligible.last?.shortWeekday ?? ""))
+                        if eligible.count == 1 {
+                            Spacer()
+                            Text(Calendar.current.isDateInToday(maxT) ? "Today" : (eligible.first?.shortWeekday ?? rangeLabel))
+                            Spacer()
+                        } else {
+                            Text(eligible.first?.shortWeekday ?? rangeLabel)
+                            Spacer()
+                            Text(Calendar.current.isDateInToday(maxT) ? "Today" : (eligible.last?.shortWeekday ?? ""))
+                        }
                     }
                     .font(Style.meta)
                     .foregroundStyle(Style.ink3)

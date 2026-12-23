@@ -35,7 +35,7 @@ final class CapnoUITests: XCTestCase {
         }
 
         // Save reading
-        let saveBtn = app.buttons["Save reading"]
+        let saveBtn = app.buttons["saveReadingButton"]
         XCTAssertTrue(saveBtn.waitForExistence(timeout: 5))
         saveBtn.tap()
 
