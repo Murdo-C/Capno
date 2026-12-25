@@ -324,7 +324,8 @@ struct ContentView: View {
                                 .font(Style.metaSemibold)
                                 .foregroundStyle(Style.ink)
                                 .padding(.horizontal, Style.s12)
-                                .frame(minHeight: 36)
+                                .frame(minHeight: Style.touchMin)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -911,6 +912,7 @@ struct ContentView: View {
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -926,6 +928,7 @@ struct ContentView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -971,6 +974,7 @@ struct ContentView: View {
                             .foregroundStyle(Style.ink)
                             .frame(maxWidth: .infinity)
                             .frame(height: Style.ctaHeight)
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
@@ -1108,6 +1112,7 @@ struct ContentView: View {
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -1131,6 +1136,7 @@ struct ContentView: View {
                                 }
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .capsule)
@@ -1142,6 +1148,7 @@ struct ContentView: View {
                                     .foregroundStyle(Style.tintInk)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: Style.ctaHeight)
+                                    .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -1289,6 +1296,7 @@ struct ContentView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -1303,6 +1311,7 @@ struct ContentView: View {
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -1423,6 +1432,7 @@ struct ExportSheet: View {
                                 }
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -1434,6 +1444,7 @@ struct ExportSheet: View {
                                     .foregroundStyle(Style.ink)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: Style.ctaHeight)
+                                    .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .capsule)

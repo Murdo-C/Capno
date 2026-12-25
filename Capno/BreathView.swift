@@ -29,6 +29,7 @@ struct BreathView: View {
     @State private var activeRepeatFirstReadingID: UUID?
     @State private var activeRepeatFirstRested: Bool = false
     @State private var lastCalmInhale: Bool = true
+    @State private var isSaving: Bool = false
 
     private static let repeatRestDurationSeconds = Int(RepeatCountdownClock.durationSeconds)
 
@@ -73,14 +74,17 @@ struct BreathView: View {
                         Spacer()
 
                         if reviewReading != nil {
-                            Button("Discard") {
+                            Button {
                                 CapnoUIHaptics.trayClose()
                                 cleanupAndDismiss()
+                            } label: {
+                                Text("Discard")
+                                    .font(Style.metaSemibold)
+                                    .foregroundStyle(Style.ink)
+                                    .padding(.horizontal, Style.s16)
+                                    .frame(minHeight: Style.touchMin)
+                                    .contentShape(Capsule())
                             }
-                            .font(Style.metaSemibold)
-                            .foregroundStyle(Style.ink)
-                            .padding(.horizontal, Style.s12)
-                            .frame(minHeight: 34)
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .capsule)
                         } else {
@@ -545,6 +549,7 @@ struct BreathView: View {
                             .foregroundStyle(Style.ink)
                             .frame(maxWidth: .infinity)
                             .frame(height: Style.ctaHeight)
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
@@ -559,6 +564,7 @@ struct BreathView: View {
                             .foregroundStyle(Style.tintInk)
                             .frame(maxWidth: .infinity)
                             .frame(height: Style.ctaHeight)
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -575,6 +581,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -590,6 +597,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -604,6 +612,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -619,6 +628,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.ink)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -634,6 +644,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -650,6 +661,7 @@ struct BreathView: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Style.ink)
                             .frame(width: Style.ctaHeight, height: Style.ctaHeight)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .circle)
@@ -666,6 +678,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -683,6 +696,7 @@ struct BreathView: View {
                                     .foregroundStyle(engine.isWarmupExtended ? Style.tint : Style.ink)
                                     .padding(.horizontal, Style.s16)
                                     .frame(height: Style.ctaHeight)
+                                    .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .capsule)
@@ -697,6 +711,7 @@ struct BreathView: View {
                                 .foregroundStyle(Style.tintInk)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: Style.ctaHeight)
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Style.ctaGlassTint).interactive(), in: .capsule)
@@ -758,6 +773,7 @@ struct BreathView: View {
         pairEnabled = true
         userEditedTag = false
         lastCalmInhale = true
+        isSaving = false
 
         if !simulated {
             Task { await health.refreshIfAuthorized() }
@@ -782,6 +798,7 @@ struct BreathView: View {
     }
 
     private func ingestFrame(_ frame: LumenProtocol.Frame) {
+        guard reviewReading == nil, engine.phase != .review else { return }
         let transitioned = engine.ingest(frame)
         if transitioned {
             haptics.handlePhaseTransition(to: engine.phase)
@@ -828,7 +845,10 @@ struct BreathView: View {
 
     private func finalizeReview() {
         simTask?.cancel()
-        if !simulated { lumen.stopStream() }
+        if !simulated {
+            lumen.onFrame = nil
+            lumen.stopStream()
+        }
         // Re-evaluate default tag using the freshly refreshed Apple Health meal window
         // (avoids stale last-night meal timing from suspended RAM on morning launch).
         if !userEditedTag && activeRepeatSessionID == nil {
@@ -871,6 +891,8 @@ struct BreathView: View {
     }
 
     private func saveAttemptAndRetry(_ reading: BreathReading) {
+        guard !isSaving else { return }
+        isSaving = true
         let toSave = buildPreparedReading(reading)
         store.recordRetryAttempt(toSave)
         onSaved?()
@@ -878,6 +900,8 @@ struct BreathView: View {
     }
 
     private func saveReading(_ reading: BreathReading, startRepeatWait: Bool) {
+        guard !isSaving else { return }
+        isSaving = true
         let newSessionID: UUID? = startRepeatWait ? UUID() : nil
         let toSave = buildPreparedReading(reading, assignRepeatSessionID: newSessionID)
         store.add(toSave)
