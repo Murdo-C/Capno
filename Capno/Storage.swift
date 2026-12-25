@@ -772,6 +772,16 @@ final class CapnoStore {
         }
     }
 
+    func hasAnyRealMorningBreathToday(now: Date = .now) -> Bool {
+        let cal = Calendar.current
+        return document.readings.contains { r in
+            let hour = cal.component(.hour, from: r.timestamp)
+            return r.isRealBreath
+                && cal.isDate(r.timestamp, inSameDayAs: now)
+                && (4..<13).contains(hour)
+        }
+    }
+
     func latestRealBreathDate() -> Date? {
         document.readings.first(where: \.isRealBreath)?.timestamp
     }

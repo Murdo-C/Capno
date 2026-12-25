@@ -514,10 +514,12 @@ struct CapnoTests {
         let mealFire = ReminderManager.computePostMealNotificationDate(meal: meal!, now: now820, lastBreathDate: nil)
         #expect(mealFire == bStart.addingTimeInterval(60 * 60))
 
-        // Suppresses post-meal reminder if user already breathed 30 min after meal or >60 min late
+        // Suppresses post-meal reminder for snacks (<250 kcal), within 3h cooldown, after breathing, or past 60m
         #expect(ReminderManager.computePostMealNotificationDate(meal: meal!, now: now820, lastBreathDate: bStart.addingTimeInterval(30 * 60)) == nil)
         #expect(ReminderManager.computePostMealNotificationDate(meal: meal!, now: bStart.addingTimeInterval(65 * 60), lastBreathDate: nil) == nil)
-        #expect(ReminderManager.computePostMealNotificationDate(meal: MealEvent(startDate: bStart, endDate: bStart, totalKcal: 30), now: now820, lastBreathDate: nil) == nil)
+        #expect(ReminderManager.computePostMealNotificationDate(meal: MealEvent(startDate: bStart, endDate: bStart, totalKcal: 180), now: now820, lastBreathDate: nil) == nil)
+        #expect(ReminderManager.computePostMealNotificationDate(meal: meal!, now: now820, lastBreathDate: nil, lastNotifiedMealStart: bStart.addingTimeInterval(-90 * 60)) == nil)
+        #expect(ReminderManager.computePostMealNotificationDate(meal: meal!, now: now820, lastBreathDate: nil, lastNotifiedMealStart: bStart.addingTimeInterval(-4 * 3600)) == bStart.addingTimeInterval(60 * 60))
 
         // Morning sleep-end reminder schedules +5 min after waking
         let wake = baseMorning // 7:00 AM
@@ -527,10 +529,12 @@ struct CapnoTests {
         )
         #expect(sleepFire == wake.addingTimeInterval(5 * 60))
 
-        // Suppresses if already breathed today, already notified today, or stale (>3h old)
+        // Suppresses if already breathed today, already notified today, stale (>45m), or app is open past settle time
         #expect(ReminderManager.computeMorningSleepNotificationDate(sleepEnd: wake, now: now701, alreadyBreathedToday: true, alreadyNotifiedToday: false) == nil)
         #expect(ReminderManager.computeMorningSleepNotificationDate(sleepEnd: wake, now: now701, alreadyBreathedToday: false, alreadyNotifiedToday: true) == nil)
-        #expect(ReminderManager.computeMorningSleepNotificationDate(sleepEnd: wake, now: wake.addingTimeInterval(4 * 3600), alreadyBreathedToday: false, alreadyNotifiedToday: false) == nil)
+        #expect(ReminderManager.computeMorningSleepNotificationDate(sleepEnd: wake, now: wake.addingTimeInterval(50 * 60), alreadyBreathedToday: false, alreadyNotifiedToday: false) == nil)
+        #expect(ReminderManager.computeMorningSleepNotificationDate(sleepEnd: wake, now: wake.addingTimeInterval(10 * 60), alreadyBreathedToday: false, alreadyNotifiedToday: false, isAppActive: true) == nil)
+        #expect(ReminderManager.computeMorningSleepNotificationDate(sleepEnd: wake, now: wake.addingTimeInterval(10 * 60), alreadyBreathedToday: false, alreadyNotifiedToday: false, isAppActive: false) != nil)
     }
 
     @Test("Wall-clock 2-minute repeat countdown survives background suspension and PendingRepeatSession expires cleanly")

@@ -70,7 +70,10 @@ struct ContentView: View {
                                     synthesisLine: store.aiSummaryEnabled ? synthesisLine : nil,
                                     onTagChanged: { newTag in
                                         store.updateTag(for: reading.id, to: newTag)
-                                        Task { await refreshSynthesisAndWidgets() }
+                                        Task {
+                                            await reminders.onBreathSaved(isMorningFastedToday: store.hasAnyRealMorningBreathToday())
+                                            await refreshSynthesisAndWidgets()
+                                        }
                                     }
                                 )
                             }
@@ -90,7 +93,7 @@ struct ContentView: View {
         .fullScreenCover(isPresented: $showBreathLive) {
             BreathView(lumen: lumen, store: store, health: health, simulated: false) {
                 Task {
-                    await reminders.onBreathSaved(isMorningFastedToday: store.hasRealMorningBreathToday())
+                    await reminders.onBreathSaved(isMorningFastedToday: store.hasAnyRealMorningBreathToday())
                     await refreshSynthesisAndWidgets()
                 }
             }
@@ -124,13 +127,16 @@ struct ContentView: View {
                 }
                 Task {
                     await store.syncWithICloud()
+                    await reminders.onAppBecameActive(hasMorningBreathToday: store.hasAnyRealMorningBreathToday())
                     await health.refreshIfAuthorized()
-                    await reminders.refreshFallbackReminder(alreadyBreathedToday: store.hasRealMorningBreathToday())
                     await refreshSynthesisAndWidgets()
                 }
             }
         }
         .task {
+            reminders.hasMorningBreathTodayProvider = { [store] in
+                store.hasAnyRealMorningBreathToday()
+            }
             lumen.onMetadataUpdated = { name, serial, fw in
                 store.updateWandMetadata(name: name, serial: serial, firmware: fw)
             }
@@ -138,7 +144,7 @@ struct ContentView: View {
                 Task {
                     await reminders.handleSleepEnded(
                         sleepEnd,
-                        hasRealMorningBreathToday: store.hasRealMorningBreathToday()
+                        hasRealMorningBreathToday: store.hasAnyRealMorningBreathToday()
                     )
                 }
             }
@@ -159,8 +165,8 @@ struct ContentView: View {
                 lumen.startWakeToConnectIfAuthorized()
             }
             await store.syncWithICloud()
+            await reminders.onAppBecameActive(hasMorningBreathToday: store.hasAnyRealMorningBreathToday())
             await health.refreshIfAuthorized()
-            await reminders.refreshFallbackReminder(alreadyBreathedToday: store.hasRealMorningBreathToday())
             await refreshSynthesisAndWidgets()
         }
     }
@@ -1016,7 +1022,7 @@ struct ContentView: View {
                                 Task {
                                     let ok = await reminders.requestAuthorizationIfNeeded()
                                     if !ok { reminders.morningFallbackEnabled = false; return }
-                                    await reminders.refreshFallbackReminder(alreadyBreathedToday: store.hasRealMorningBreathToday())
+                                    await reminders.refreshFallbackReminder(alreadyBreathedToday: store.hasAnyRealMorningBreathToday())
                                 }
                             }
                         }
