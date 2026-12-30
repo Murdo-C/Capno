@@ -155,17 +155,18 @@ struct BreathView: View {
 
         return HStack(spacing: 6) {
             ForEach(Array(steps.enumerated()), id: \.offset) { idx, item in
-                let pct: Double = idx < activeIdx ? 1.0 : (idx == activeIdx ? engine.phaseProgress : 0.0)
+                let pct: Double = max(0, min(1, idx < activeIdx ? 1.0 : (idx == activeIdx ? engine.phaseProgress : 0.0)))
                 VStack(alignment: .leading, spacing: Style.s4) {
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Style.line)
-                            Capsule()
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Style.line)
+                        GeometryReader { geo in
+                            Rectangle()
                                 .fill(idx == activeIdx ? Style.ink : Style.ink3)
-                                .frame(width: geo.size.width * pct)
+                                .frame(width: geo.size.width * pct, height: geo.size.height)
                         }
                     }
                     .frame(height: Style.s4)
+                    .clipShape(Capsule())
 
                     Text(item.1)
                         .font(idx == activeIdx ? Style.metaSemibold : Style.meta)
@@ -269,15 +270,16 @@ struct BreathView: View {
                         .font(Style.metaSemibold.monospacedDigit())
                         .foregroundStyle(Style.ink2)
                 }
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Style.surfaceTranslucent)
-                        Capsule()
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Style.surfaceTranslucent)
+                    GeometryReader { geo in
+                        Rectangle()
                             .fill(engine.feedback.zone == .inZone || engine.feedback.zone == .still ? Style.ok : Style.ink)
-                            .frame(width: geo.size.width * engine.phaseProgress)
+                            .frame(width: geo.size.width * max(0, min(1, engine.phaseProgress)), height: geo.size.height)
                     }
                 }
                 .frame(height: Style.s8)
+                .clipShape(Capsule())
             }
         }
     }
@@ -299,22 +301,15 @@ struct BreathView: View {
                 .foregroundStyle(Style.ink)
                 .contentTransition(.numericText(countsDown: true))
 
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
-                        .fill(Style.surfaceTranslucent)
-                    RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
-                        .fill(Style.line)
-                        .frame(width: geo.size.width * engine.calmCycleProgress)
-                        .animation(reduceMotion ? nil : .linear(duration: 0.12), value: engine.calmCycleProgress)
-                    Text(engine.calmCycleCue)
-                        .font(Style.bodySemibold)
-                        .foregroundStyle(Style.ink)
-                        .padding(.horizontal, Style.s16)
-                }
+            fillProgressBar(
+                progress: engine.calmCycleProgress,
+                fill: Style.line,
+                duration: 0.12
+            ) {
+                Text(engine.calmCycleCue)
+                    .font(Style.bodySemibold)
+                    .foregroundStyle(Style.ink)
             }
-            .frame(height: Style.bandHeight)
-            .clipShape(RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous))
 
             TrayGroup {
                 TrayKVRow(
@@ -350,27 +345,20 @@ struct BreathView: View {
                 .foregroundStyle(Style.ink)
                 .contentTransition(.numericText(countsDown: true))
 
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
-                        .fill(Style.surfaceTranslucent)
-                    RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
-                        .fill(gettingReady ? Style.warnBg : Style.okBg)
-                        .frame(width: geo.size.width * engine.phaseProgress)
-                        .animation(reduceMotion ? nil : .linear(duration: 0.12), value: engine.phaseProgress)
-                    HStack(spacing: Style.s8) {
-                        Text("●")
-                            .font(Style.bodySemibold)
-                            .foregroundStyle(gettingReady ? Style.warn : Style.ok)
-                        Text(gettingReady ? "Wand to lips · Exhale at 0" : "Holding · Relax shoulders")
-                            .font(Style.bodySemibold)
-                            .foregroundStyle(Style.ink)
-                    }
-                    .padding(.horizontal, Style.s16)
+            fillProgressBar(
+                progress: engine.phaseProgress,
+                fill: gettingReady ? Style.warnBg : Style.okBg,
+                duration: 0.12
+            ) {
+                HStack(spacing: Style.s8) {
+                    Text("●")
+                        .font(Style.bodySemibold)
+                        .foregroundStyle(gettingReady ? Style.warn : Style.ok)
+                    Text(gettingReady ? "Wand to lips · Exhale at 0" : "Holding · Relax shoulders")
+                        .font(Style.bodySemibold)
+                        .foregroundStyle(Style.ink)
                 }
             }
-            .frame(height: Style.bandHeight)
-            .clipShape(RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous))
 
             TrayGroup {
                 TrayKVRow(key: "Inhale captured", value: String(format: "%.1f s", engine.inhaleDuration))
@@ -406,22 +394,15 @@ struct BreathView: View {
                 .foregroundStyle(Style.ink)
                 .contentTransition(.numericText(countsDown: true))
 
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
-                        .fill(Style.surfaceTranslucent)
-                    RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
-                        .fill(Style.line)
-                        .frame(width: geo.size.width * progress)
-                        .animation(reduceMotion ? nil : .linear(duration: 0.25), value: progress)
-                    Text("Safe to switch apps")
-                        .font(Style.bodySemibold)
-                        .foregroundStyle(Style.ink)
-                        .padding(.horizontal, Style.s16)
-                }
+            fillProgressBar(
+                progress: progress,
+                fill: Style.line,
+                duration: 0.25
+            ) {
+                Text("Safe to switch apps")
+                    .font(Style.bodySemibold)
+                    .foregroundStyle(Style.ink)
             }
-            .frame(height: Style.bandHeight)
-            .clipShape(RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous))
 
             TrayGroup {
                 if let b1 = firstBreathSummary {
@@ -431,6 +412,34 @@ struct BreathView: View {
                 TrayKVRow(key: "Wand", value: "Standby")
             }
         }
+    }
+
+    /// Cleanly clipped horizontal progress fill (plain Rectangle masked to outer continuous RoundedRectangle
+    /// so narrow widths never pinch or protrude past the left corner curve).
+    private func fillProgressBar<Label: View>(
+        progress: Double,
+        fill: Color,
+        duration: Double,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        let clamped = max(0, min(1, progress))
+        let shape = RoundedRectangle(cornerRadius: Style.rMedium, style: .continuous)
+        return ZStack(alignment: .leading) {
+            shape.fill(Style.surfaceTranslucent)
+
+            GeometryReader { geo in
+                Rectangle()
+                    .fill(fill)
+                    .frame(width: geo.size.width * clamped, height: geo.size.height)
+                    .animation(reduceMotion ? nil : .linear(duration: duration), value: clamped)
+            }
+
+            label()
+                .padding(.horizontal, Style.s16)
+        }
+        .frame(height: Style.bandHeight)
+        .clipShape(shape)
+        .compositingGroup()
     }
 
     // MARK: - Review Screen (Provisional Fixed Flow Slice + Neutral Pairing + Slope)

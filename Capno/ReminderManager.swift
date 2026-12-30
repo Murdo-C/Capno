@@ -213,18 +213,49 @@ final class ReminderManager {
         await refreshFallbackReminder(alreadyBreathedToday: hasMorningBreathToday)
     }
 
+    private static func hasDeliveredMorningNotificationToday(
+        center: UNUserNotificationCenter,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) async -> Bool {
+        let delivered = await center.deliveredNotifications()
+        return delivered.contains { notif in
+            morningNotificationIDs.contains(notif.request.identifier)
+                && calendar.isDate(notif.date, inSameDayAs: now)
+        }
+    }
+
+    private static func hasPendingMorningReminder(
+        center: UNUserNotificationCenter,
+        excluding excludedID: String? = nil
+    ) async -> Bool {
+        let pending = await center.pendingNotificationRequests()
+        let activeIDs = [morningSleepNotificationID, shortcutMorningNotificationID]
+        return pending.contains { req in
+            req.identifier != excludedID && activeIDs.contains(req.identifier)
+        }
+    }
+
     func handleSleepEnded(_ sleepEnd: Date, hasRealMorningBreathToday: Bool) async {
         guard morningSleepReminderEnabled else { return }
         await refreshAuthorizationStatus()
         guard notificationAuthorized else { return }
 
-        let dayKey = Self.dayStamp(for: .now)
-        let alreadyNotified = UserDefaults.standard.string(forKey: Self.lastSleepNotifiedDayKey) == dayKey
+        let center = UNUserNotificationCenter.current()
+        let now = Date()
+        let dayKey = Self.dayStamp(for: now)
+        let alreadyMarked = UserDefaults.standard.string(forKey: Self.lastSleepNotifiedDayKey) == dayKey
+        let alreadyDelivered = await Self.hasDeliveredMorningNotificationToday(center: center, now: now)
+        let alreadyPending = await Self.hasPendingMorningReminder(center: center, excluding: Self.morningSleepNotificationID)
+        let alreadyNotified = alreadyMarked || alreadyDelivered || alreadyPending
+        if alreadyDelivered && !alreadyMarked {
+            UserDefaults.standard.set(dayKey, forKey: Self.lastSleepNotifiedDayKey)
+        }
         let isActive = UIApplication.shared.applicationState == .active
 
         guard let fireDate = Self.computeMorningSleepNotificationDate(
             sleepEnd: sleepEnd,
-            now: .now,
+            now: now,
             alreadyBreathedToday: hasRealMorningBreathToday,
             alreadyNotifiedToday: alreadyNotified,
             isAppActive: isActive
@@ -240,7 +271,7 @@ final class ReminderManager {
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
         let req = UNNotificationRequest(identifier: Self.morningSleepNotificationID, content: content, trigger: trigger)
         do {
-            try await UNUserNotificationCenter.current().add(req)
+            try await center.add(req)
             UserDefaults.standard.set(dayKey, forKey: Self.lastSleepNotifiedDayKey)
             await refreshFallbackReminder(alreadyBreathedToday: hasRealMorningBreathToday)
         } catch {
@@ -389,11 +420,18 @@ final class ReminderManager {
         if id == shortcutMorningNotificationID {
             // Coordinate with HealthKit sleep & fallback so Shortcuts never stacks a second morning reminder.
             let now = Date()
+            let todayKey = dayStamp(for: now)
+            let alreadyMarked = UserDefaults.standard.string(forKey: lastSleepNotifiedDayKey) == todayKey
+            let alreadyDelivered = await hasDeliveredMorningNotificationToday(center: center, now: now)
+            if alreadyMarked || alreadyDelivered {
+                UserDefaults.standard.set(todayKey, forKey: lastSleepNotifiedDayKey)
+                return
+            }
             center.removePendingNotificationRequests(withIdentifiers: [
                 morningSleepNotificationID,
                 morningFallbackNotificationID
             ])
-            UserDefaults.standard.set(dayStamp(for: now), forKey: lastSleepNotifiedDayKey)
+            UserDefaults.standard.set(todayKey, forKey: lastSleepNotifiedDayKey)
             if UserDefaults.standard.bool(forKey: morningFallbackKey) {
                 let cal = Calendar.current
                 let h = UserDefaults.standard.object(forKey: morningHourKey) as? Int ?? 7

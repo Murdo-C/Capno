@@ -37,22 +37,29 @@ struct CapnoRepeatLiveActivity: Widget {
 
                     Spacer(minLength: 8)
 
-                    Text(timerInterval: context.state.startDate...context.state.endDate, countsDown: true)
-                        .font(.title.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.trailing)
-                        .frame(minWidth: 68, alignment: .trailing)
+                    countdownText(
+                        start: context.state.startDate,
+                        end: context.state.endDate,
+                        font: .title.weight(.semibold).monospacedDigit()
+                    )
+                    .foregroundStyle(.primary)
                 }
 
-                ProgressView(timerInterval: context.state.startDate...context.state.endDate, countsDown: false)
-                    .tint(Self.cobaltAccent)
+                ProgressView(
+                    timerInterval: context.state.startDate...context.state.endDate,
+                    countsDown: false,
+                    label: { EmptyView() },
+                    currentValueLabel: { EmptyView() }
+                )
+                .labelsHidden()
+                .tint(Self.cobaltAccent)
 
                 HStack {
                     Text("Stay seated · Normal nasal breath")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text("Return at 0:00")
+                    Text("Ready at 0:00")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
@@ -77,40 +84,55 @@ struct CapnoRepeatLiveActivity: Widget {
                         Text("Breath 2")
                             .font(.headline.weight(.semibold))
                     }
-                    .padding(.leading, 4)
+                    .padding(.leading, 8)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(timerInterval: context.state.startDate...context.state.endDate, countsDown: true)
-                        .font(.title2.weight(.semibold).monospacedDigit())
-                        .multilineTextAlignment(.trailing)
-                        .frame(minWidth: 58, alignment: .trailing)
-                        .padding(.trailing, 4)
+                    countdownText(
+                        start: context.state.startDate,
+                        end: context.state.endDate,
+                        font: .title2.weight(.semibold).monospacedDigit()
+                    )
+                    .frame(maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, 8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ProgressView(timerInterval: context.state.startDate...context.state.endDate, countsDown: false)
-                            .tint(Self.cobaltAccent)
+                    VStack(alignment: .leading, spacing: 8) {
+                        ProgressView(
+                            timerInterval: context.state.startDate...context.state.endDate,
+                            countsDown: false,
+                            label: { EmptyView() },
+                            currentValueLabel: { EmptyView() }
+                        )
+                        .labelsHidden()
+                        .tint(Self.cobaltAccent)
+
                         HStack {
                             Text("Stay seated · B1 \(context.attributes.firstBreathSummary)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
-                            Spacer()
-                            Text("Tap to return")
+                            Spacer(minLength: 8)
+                            Text("2m rest")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Self.cobaltAccent)
                         }
                     }
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 2)
+                    .padding(.bottom, 6)
                 }
             } compactLeading: {
                 Image(systemName: "waveform.path.ecg")
-                    .font(.footnote.weight(.semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(Self.cobaltAccent)
+                    .padding(.leading, 2)
             } compactTrailing: {
-                Text(timerInterval: context.state.startDate...context.state.endDate, countsDown: true)
-                    .font(.footnote.weight(.semibold).monospacedDigit())
-                    .frame(maxWidth: 46, alignment: .trailing)
+                countdownText(
+                    start: context.state.startDate,
+                    end: context.state.endDate,
+                    font: .footnote.weight(.semibold).monospacedDigit()
+                )
+                .padding(.trailing, 2)
             } minimal: {
                 Image(systemName: "waveform.path.ecg")
                     .font(.caption.weight(.semibold))
@@ -118,5 +140,20 @@ struct CapnoRepeatLiveActivity: Widget {
             }
             .widgetURL(URL(string: "capno://breathe"))
         }
+    }
+
+    /// Prevents ActivityKit's `Text(timerInterval:)` from expanding greedily across the Dynamic Island.
+    private func countdownText(start: Date, end: Date, font: Font) -> some View {
+        Text("2:00")
+            .font(font)
+            .padding(.horizontal, 1)
+            .hidden()
+            .overlay(alignment: .trailing) {
+                Text(timerInterval: start...end, countsDown: true)
+                    .font(font)
+                    .multilineTextAlignment(.trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
+            }
     }
 }

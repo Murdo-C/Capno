@@ -55,11 +55,11 @@ struct BandGaugeView: View {
                         }
                         .offset(x: w * zoneStart)
 
-                    // Live effort needle
+                    // Live effort needle (inset >= 8 pt so it stays clear of the 16 pt outer corner curve)
                     RoundedRectangle(cornerRadius: Style.s4, style: .continuous)
                         .fill(accentColor)
                         .frame(width: Style.s8, height: h - Style.s8)
-                        .offset(x: max(4, min(w - 12, (w * clamped) - Style.s4)))
+                        .offset(x: max(8, min(w - 16, (w * clamped) - Style.s4)))
                         .animation(reduceMotion ? nil : .interactiveSpring(response: 0.14, dampingFraction: 0.82), value: clamped)
                 }
             }
